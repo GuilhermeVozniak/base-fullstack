@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
-import { Elysia } from "elysia"
 import { treaty } from "@elysiajs/eden"
+import { Elysia, t } from "elysia"
 import { sanitize } from "@/http/plugins/sanitize"
 
 const createTestApp = () =>
@@ -29,10 +29,12 @@ describe("sanitize plugin", () => {
 
     const { data } = await api.echo.post({
       content: "<img src=x onerror=alert('xss')>",
+      incomplete: "before>after<",
     })
 
     expect(data).toEqual({
-      content: "img srcu onerroralertxss",
+      content: "",
+      incomplete: "beforeafter",
     })
   })
 
@@ -49,7 +51,7 @@ describe("sanitize plugin", () => {
 
     expect(data).toEqual({
       user: {
-        name: "bJohnb",
+        name: "John",
         bio: "Hello alert('hi') world",
       },
     })
@@ -64,7 +66,7 @@ describe("sanitize plugin", () => {
     })
 
     expect(data).toEqual({
-      tags: ["scriptevilscript", "normal", "img"],
+      tags: ["evil", "normal", ""],
     })
   })
 
@@ -99,9 +101,9 @@ describe("sanitize plugin", () => {
     })
 
     expect(data).toEqual({
-      title: "h1Titleh1",
+      title: "Title",
       count: 10,
-      description: "pDescp",
+      description: "Desc",
       active: true,
     })
   })
@@ -134,11 +136,24 @@ describe("sanitize plugin", () => {
       level1: {
         level2: {
           level3: {
-            text: "divDepdiv",
+            text: "Deep",
           },
         },
       },
     })
+  })
+
+  it("validates the sanitized value in a mounted route", async () => {
+    const profile = new Elysia().post("/profile", ({ body }) => body, {
+      body: t.Object({ name: t.String({ minLength: 1 }) }),
+    })
+    const api = treaty(new Elysia().use(sanitize).use(profile))
+
+    const empty = await api.profile.post({ name: "<b></b>" })
+    expect(empty.status).toBe(422)
+
+    const valid = await api.profile.post({ name: "<b>John</b>" })
+    expect(valid.data).toEqual({ name: "John" })
   })
 
   it("preserves empty strings and valid content", async () => {

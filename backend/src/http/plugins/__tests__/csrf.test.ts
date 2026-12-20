@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test"
-import { Elysia } from "elysia"
 import { treaty } from "@elysiajs/eden"
+import { Elysia } from "elysia"
 import { csrf } from "@/http/plugins/csrf"
 
 const createTestApp = () =>
   new Elysia()
-    .use(csrf)
+    .use(csrf("http://localhost:3000"))
     .get("/test", () => ({ message: "ok" }))
     .post("/test", () => ({ message: "created" }))
     .put("/test", () => ({ message: "updated" }))
@@ -119,6 +119,20 @@ describe("csrf plugin", () => {
     expect(status).toBe(403)
   })
 
+  it("uses the configured origin for mounted routes", async () => {
+    const routes = new Elysia().post("/test", () => "ok")
+    const api = treaty(new Elysia().use(csrf("https://app.example.com")).use(routes))
+    const allowed = await api.test.post(undefined, {
+      headers: { origin: "https://app.example.com" },
+    })
+    const rejected = await api.test.post(undefined, {
+      headers: { origin: "http://localhost:3000" },
+    })
+
+    expect(allowed.status).toBe(200)
+    expect(rejected.status).toBe(403)
+  })
+
   it("allows POST requests without origin header", async () => {
     const app = createTestApp()
     const api = treaty(app)
@@ -136,9 +150,9 @@ describe("csrf plugin", () => {
       },
     })
 
-    const { status, data } = await api.test.post()
+    const { status, error } = await api.test.post()
 
     expect(status).toBe(403)
-    expect(typeof data).toBe("string")
+    expect(error?.value).toBe("CSRF origin mismatch")
   })
 })
