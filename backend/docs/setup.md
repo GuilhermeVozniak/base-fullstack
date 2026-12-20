@@ -1,5 +1,7 @@
 # Setup
 
+To run the entire development environment with Docker, follow the [root quick start](../../README.md#quick-start). The steps below run Bun on your host and PostgreSQL in Docker.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh/) >= 1.0
@@ -11,11 +13,12 @@
 # Install dependencies
 bun install
 
-# Copy environment file and configure
-cp .env.example .env
+# Create .env on first setup. Keep existing database credentials if present.
+cp -n .env.example .env
+# Set BETTER_AUTH_SECRET in .env to a random secret before continuing.
 
 # Start database
-docker compose up -d
+docker compose up -d --wait postgres
 
 # Run migrations
 bun run db:migrate

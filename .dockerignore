@@ -1,0 +1,14 @@
+.git
+.github
+.claude
+**/.env*
+**/.next
+**/.DS_Store
+**/node_modules
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+**/next-env.d.ts
+**/playwright-report
+**/test-results
+**/storybook-static

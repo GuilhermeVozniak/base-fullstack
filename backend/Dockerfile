@@ -1,18 +1,12 @@
-FROM oven/bun:1
+FROM oven/bun:1.3.5
 
 WORKDIR /app
 
-# Copy package files
-COPY package.json bun.lock* ./
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
 
-# Install dependencies (skip postinstall scripts like lefthook)
-RUN bun install --ignore-scripts
+COPY src ./src
+COPY tsconfig.json drizzle.config.ts docker-dev.sh ./
 
-# Copy source code
-COPY . .
-
-# Expose ports
-EXPOSE ${PORT:-3000} 9229
-
-# Start with hot reload and debugger
-CMD ["bun", "run", "--watch", "--inspect=0.0.0.0:9229", "src/index.ts"]
+EXPOSE 3333 9229
+CMD ["sh", "./docker-dev.sh"]

@@ -1,13 +1,22 @@
 # Stage 1: Install dependencies
-FROM oven/bun:1 AS deps
+FROM oven/bun:1.3.5 AS deps
 WORKDIR /app/web
-COPY web/package.json web/bun.lock* ./
-RUN bun install --frozen-lockfile
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
 
 # Install backend deps for type resolution
 WORKDIR /app/backend
-COPY backend/package.json backend/bun.lock* ./
-RUN bun install --frozen-lockfile
+COPY backend/package.json backend/bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
+
+# Local development runs Next.js on Node and uses Bun for package scripts.
+FROM node:24-bookworm-slim AS development
+COPY --from=deps /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=deps /app /app
+WORKDIR /app/web
+COPY web/ ./
+EXPOSE 3000
+CMD ["bun", "run", "dev", "--hostname", "0.0.0.0"]
 
 # Stage 2: Build the application
 # Build context should be the monorepo root so that @base-fullstack/shared

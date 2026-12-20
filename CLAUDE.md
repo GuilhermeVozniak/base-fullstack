@@ -108,14 +108,11 @@ chore: bump dependencies
 ## Running the Project
 
 ```bash
-# Backend
-cd backend && bun install && docker compose up -d && bun run db:migrate && bun run dev
-
-# Frontend
-cd web && bun install && bun run dev
+# From the repository root. Runs migrations and starts PostgreSQL, Bun and Next.js.
+docker compose up --build
 ```
 
-Backend: http://localhost:3333 (Swagger at /swagger)
+Backend: http://localhost:3333 (API docs at /openapi)
 Frontend: http://localhost:3000
 
 ## Testing

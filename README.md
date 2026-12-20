@@ -40,28 +40,23 @@
 
 ## Quick Start
 
+Run this from the repository root with Docker and Docker Compose v2.24 or newer. Docker installs the dependencies, starts PostgreSQL, applies pending migrations, and starts both development servers.
+
 ```bash
-git clone https://github.com/GuilhermeVozniak/base-fullstack.git
-cd base-fullstack
-
-# Backend
-cd backend
-cp .env.example .env
-bun install
-docker compose up -d
-bun run db:migrate
-bun run dev                # http://localhost:3333  (Swagger at /swagger)
-
-# Frontend (new terminal)
-cd web
-bun install
-bun run dev                # http://localhost:3000
+docker compose up --build
 ```
+
+- Open [the web app](http://localhost:3000), [API health](http://localhost:3333/health), or [API docs](http://localhost:3333/openapi).
+- Edit files in `web/app`, `web/components`, or `web/lib` for Next.js Fast Refresh. Bun restarts the API when you save a file it uses in `backend/src`.
+- PostgreSQL is available on `localhost:5433`. Its data survives `docker compose down`.
+
+The Docker setup works without local Bun, Node.js, or environment files. See [Docker](#docker) for configuration and common commands.
 
 ## Architecture
 
 ```
 base-fullstack/
+├── compose.yaml             Development stack (web, API, PostgreSQL)
 ├── backend/                 Elysia API server
 │   ├── src/
 │   │   ├── modules/         Feature modules (handler → service → repository)
@@ -69,7 +64,8 @@ base-fullstack/
 │   │   ├── database/        Drizzle schema & migrations
 │   │   └── auth.ts          Better Auth config
 │   ├── docker-compose.yml   Dev (Postgres + hot reload)
-│   └── Dockerfile           Production multi-stage build
+│   ├── Dockerfile           Development image
+│   └── Dockerfile.prod      Production multi-stage build
 │
 ├── web/                     Next.js 16 frontend
 │   ├── app/                 App Router pages
@@ -77,7 +73,7 @@ base-fullstack/
 │   ├── lib/                 API client, hooks, utilities
 │   ├── messages/            i18n (en, pt)
 │   ├── e2e/                 Playwright tests
-│   └── Dockerfile           Production build (monorepo-aware)
+│   └── Dockerfile           Development and production stages
 │
 ├── packages/shared/         Shared TypeScript types (zero runtime)
 │
@@ -149,12 +145,29 @@ CORS + CSRF origin validation + rate limiting (100 req/60s) + input sanitization
 
 ## Docker
 
-```bash
-# Development — backend + Postgres with hot reload
-cd backend && docker compose up
+### Development
 
+Run these commands from the repository root. Rebuild after changing a package manifest, lockfile, or Dockerfile. Source edits reload automatically.
+
+```bash
+docker compose up -d --build --wait
+docker compose logs -f backend web
+docker compose exec backend bun run db:migrate
+docker compose exec web bun run typecheck
+docker compose down
+```
+
+Compose reads optional overrides from `backend/.env` and `web/.env.local`. To preserve login sessions when the API container is recreated, set `BETTER_AUTH_SECRET` to a random secret in `backend/.env`. Otherwise the API generates one per container. Keep the same database credentials for the lifetime of the PostgreSQL volume.
+
+The browser uses `NEXT_PUBLIC_API_URL` (default `http://localhost:3333`). Server-side API calls use `http://backend:3333` inside Docker. The API connects to `postgres:5432`.
+
+To run only PostgreSQL while developing on the host, use `docker compose up -d --wait postgres` and follow the [backend](backend/docs/setup.md) and [frontend](web/docs/setup.md) guides.
+
+### Production
+
+```bash
 # Production — backend
-cd backend && docker compose -f docker-compose.prod.yml up
+docker compose -f backend/docker-compose.prod.yml up
 
 # Production — frontend (build from monorepo root for type access)
 docker build -f web/Dockerfile -t base-fullstack-web .

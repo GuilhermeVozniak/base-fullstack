@@ -4,11 +4,7 @@
 
 ### Development
 
-```bash
-docker compose up -d
-```
-
-Uses `Dockerfile` with hot reload (`--watch`) and debugger (`--inspect=0.0.0.0:9229`).
+Use `docker compose up -d --build --wait` in the repository root for the full stack or in `backend/` for just the API and PostgreSQL. The API waits for PostgreSQL, runs migrations, then starts Bun in watch mode. The debugger is accessible on `127.0.0.1:9229`.
 
 ### Production
 
@@ -40,4 +36,4 @@ The CI uses:
 
 ## API Documentation
 
-Access the OpenAPI/Swagger documentation at `http://localhost:3333/swagger` when the server is running.
+Access the OpenAPI documentation at `http://localhost:3333/openapi` when the server is running.
