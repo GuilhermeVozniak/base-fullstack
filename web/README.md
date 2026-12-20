@@ -22,6 +22,8 @@ The frontend for base-fullstack, built with **Next.js 16** and **React 19**.
 
 ## Quick Start
 
+Run `docker compose up --build` from the repository root for the [full development stack](../README.md#quick-start) with Fast Refresh. To run the frontend locally with an existing API, use the commands below.
+
 ```bash
 bun install
 cp .env.example .env.local

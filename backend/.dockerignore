@@ -3,8 +3,7 @@ node_modules
 .github
 .vscode
 *.log
-.env
-.env.local
+.env*
 dist
 build
 coverage

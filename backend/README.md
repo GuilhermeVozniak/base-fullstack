@@ -17,15 +17,9 @@ A RESTful API built with **Elysia** framework on **Bun** runtime, featuring auth
 
 ## Quick Start
 
-```bash
-bun install
-cp .env.example .env
-docker compose up -d
-bun run db:migrate
-bun run dev
-```
+Run `docker compose up --build` from the repository root for the [full stack](../README.md#quick-start) or from `backend/` for the API and PostgreSQL only. Both apply migrations on startup and watch the backend source.
 
-Server runs at `http://localhost:3333`. API docs at `http://localhost:3333/swagger`.
+Server runs at `http://localhost:3333`. API docs at `http://localhost:3333/openapi`.
 
 ## Documentation
 

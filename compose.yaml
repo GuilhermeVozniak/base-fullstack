@@ -1,0 +1,41 @@
+include:
+  - ./backend/docker-compose.yml
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: development
+    init: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: ./web/.env.local
+        required: false
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+      API_INTERNAL_URL: http://backend:3333
+    # Mount source only. Linux dependencies and Next's cache stay in the container.
+    volumes:
+      - ./web/app:/app/web/app:ro
+      - ./web/components:/app/web/components:ro
+      - ./web/i18n:/app/web/i18n:ro
+      - ./web/lib:/app/web/lib:ro
+      - ./web/messages:/app/web/messages:ro
+      - ./web/public:/app/web/public:ro
+      - ./web/middleware.ts:/app/web/middleware.ts:ro
+      - ./web/next.config.ts:/app/web/next.config.ts:ro
+      - ./web/postcss.config.mjs:/app/web/postcss.config.mjs:ro
+      - ./web/tsconfig.json:/app/web/tsconfig.json:ro
+      - ./packages:/app/packages:ro
+      - ./backend/src:/app/backend/src:ro
+      - ./backend/tsconfig.json:/app/backend/tsconfig.json:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 15s
+      timeout: 10s
+      start_period: 30s
