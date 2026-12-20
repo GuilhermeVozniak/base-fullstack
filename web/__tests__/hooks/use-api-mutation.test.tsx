@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, mock } from "bun:test"
-import { renderHook, waitFor } from "@testing-library/react"
+import { beforeEach, describe, expect, it, mock } from "bun:test"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { useApiMutation } from "@/lib/hooks/use-api-mutation"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
+import { useApiMutation } from "@/lib/hooks/use-api-mutation"
 
 describe("useApiMutation hook", () => {
   let queryClient: QueryClient
@@ -19,9 +19,7 @@ describe("useApiMutation hook", () => {
 
   const createWrapper = () => {
     return ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>
-        {children}
-      </QueryClientProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
   }
 
@@ -32,11 +30,7 @@ describe("useApiMutation hook", () => {
       error: null,
     }))
 
-    const { result } = renderHook(
-      () =>
-        useApiMutation(mutationFn as (variables: { name: string }) => Promise<{ data: typeof mockData; error: null }>),
-      { wrapper: createWrapper() }
-    )
+    const { result } = renderHook(() => useApiMutation(mutationFn), { wrapper: createWrapper() })
 
     expect(result.current.isPending).toBe(false)
 
@@ -57,10 +51,7 @@ describe("useApiMutation hook", () => {
       error: testError,
     }))
 
-    const { result } = renderHook(
-      () => useApiMutation(mutationFn as (variables: void) => Promise<{ data: null; error: Error }>),
-      { wrapper: createWrapper() }
-    )
+    const { result } = renderHook(() => useApiMutation(mutationFn), { wrapper: createWrapper() })
 
     result.current.mutate(undefined)
 
@@ -81,8 +72,8 @@ describe("useApiMutation hook", () => {
 
     const { result } = renderHook(
       () =>
-        useApiMutation(mutationFn as (variables: void) => Promise<{ data: typeof mockData; error: null }>, {
-          onSuccess: onSuccess as any,
+        useApiMutation(mutationFn, {
+          onSuccess,
         }),
       { wrapper: createWrapper() }
     )
@@ -94,7 +85,13 @@ describe("useApiMutation hook", () => {
     })
 
     expect(result.current.data).toEqual(mockData)
-    expect(onSuccess).toHaveBeenCalledWith(mockData)
+    expect(onSuccess).toHaveBeenCalledTimes(1)
+    expect(onSuccess).toHaveBeenCalledWith(
+      mockData,
+      undefined,
+      undefined,
+      expect.objectContaining({ client: queryClient })
+    )
   })
 
   it("handles mutation with variables", async () => {
@@ -120,10 +117,7 @@ describe("useApiMutation hook", () => {
       error: null,
     }))
 
-    const { result } = renderHook(
-      () => useApiMutation(mutationFn as (variables: CreateUserInput) => Promise<{ data: CreateUserResponse; error: null }>),
-      { wrapper: createWrapper() }
-    )
+    const { result } = renderHook(() => useApiMutation(mutationFn), { wrapper: createWrapper() })
 
     const variables = { email: "newuser@example.com", name: "Jane Doe" }
     result.current.mutate(variables)
@@ -137,28 +131,24 @@ describe("useApiMutation hook", () => {
   })
 
   it("tracks pending state during mutation", async () => {
-    let resolvePromise: () => void
-    const promise = new Promise<void>((resolve) => {
-      resolvePromise = resolve
-    })
+    const { promise, resolve } = Promise.withResolvers<void>()
 
     const mutationFn = async () => {
       await promise
       return { data: { success: true }, error: null }
     }
 
-    const { result } = renderHook(
-      () => useApiMutation(mutationFn as (variables: void) => Promise<{ data: { success: boolean }; error: null }>),
-      { wrapper: createWrapper() }
-    )
+    const { result } = renderHook(() => useApiMutation(mutationFn), { wrapper: createWrapper() })
 
     expect(result.current.isPending).toBe(false)
 
     result.current.mutate(undefined)
 
-    expect(result.current.isPending).toBe(true)
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(true)
+    })
 
-    resolvePromise!()
+    resolve()
 
     await waitFor(() => {
       expect(result.current.isPending).toBe(false)
@@ -172,10 +162,7 @@ describe("useApiMutation hook", () => {
       error: null,
     })
 
-    const { result } = renderHook(
-      () => useApiMutation(mutationFn as (variables: void) => Promise<{ data: typeof mockData; error: null }>),
-      { wrapper: createWrapper() }
-    )
+    const { result } = renderHook(() => useApiMutation(mutationFn), { wrapper: createWrapper() })
 
     result.current.mutate(undefined)
 
@@ -183,8 +170,11 @@ describe("useApiMutation hook", () => {
       expect(result.current.isSuccess).toBe(true)
     })
 
-    result.current.reset()
+    act(() => result.current.reset())
 
+    await waitFor(() => {
+      expect(result.current.isIdle).toBe(true)
+    })
     expect(result.current.data).toBeUndefined()
     expect(result.current.isSuccess).toBe(false)
   })

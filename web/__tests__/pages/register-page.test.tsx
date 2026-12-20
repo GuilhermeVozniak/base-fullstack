@@ -1,73 +1,11 @@
-import { describe, it, expect, beforeEach, mock } from "bun:test"
-import { render, screen } from "@testing-library/react"
+import { describe, expect, it } from "bun:test"
+import { screen } from "@testing-library/react"
 import RegisterPage from "@/app/register/page"
-import { NextIntlClientProvider } from "next-intl"
-
-// Mock next/navigation
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    push: mock(() => {}),
-    back: mock(() => {}),
-    forward: mock(() => {}),
-  }),
-}))
-
-// Mock next/link
-mock.module("next/link", () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
-}))
-
-// Mock auth-client
-const mockSignUp = mock(async () => ({
-  error: null,
-}))
-
-mock.module("@/lib/auth-client", () => ({
-  signUp: {
-    email: mockSignUp,
-  },
-}))
-
-// Mock next-intl
-const mockTranslations = {
-  "auth.registerTitle": "Register",
-  "auth.registerDescription": "Create a new account",
-  "auth.name": "Name",
-  "auth.email": "Email",
-  "auth.password": "Password",
-  "auth.register": "Register",
-  "auth.hasAccount": "Already have an account?",
-  "auth.login": "Login",
-  "auth.nameRequired": "Name is required",
-  "auth.emailInvalid": "Invalid email",
-  "auth.emailRequired": "Email is required",
-  "auth.passwordMin": "Password must be at least 8 characters",
-  "auth.passwordRequired": "Password is required",
-  "common.error": "An error occurred",
-  "common.loading": "Loading...",
-}
-
-mock.module("next-intl", () => ({
-  useTranslations: () => (key: string) => mockTranslations[key as keyof typeof mockTranslations] || key,
-}))
-
-const createRegisterPageWrapper = () => {
-  return ({ children }: { children: React.ReactNode }) => (
-    <NextIntlClientProvider locale="en" messages={mockTranslations}>
-      {children}
-    </NextIntlClientProvider>
-  )
-}
+import { renderPage } from "@/test/render-page"
 
 describe("RegisterPage component", () => {
-  beforeEach(() => {
-    mockSignUp.mockClear?.()
-  })
-
   it("renders register form with name, email, and password fields", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
     expect(screen.getByLabelText(/Name/i)).toBeDefined()
     expect(screen.getByLabelText(/Email/i)).toBeDefined()
@@ -75,28 +13,28 @@ describe("RegisterPage component", () => {
   })
 
   it("renders submit button", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
-    expect(screen.getByRole("button", { name: /Register/i })).toBeDefined()
+    expect(screen.getByRole("button", { name: /^Sign up$/i })).toBeDefined()
   })
 
   it("renders link to login page", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
-    const loginLink = screen.getByRole("link", { name: /Login/i })
+    const loginLink = screen.getByRole("link", { name: /^Sign in$/i })
     expect(loginLink).toBeDefined()
     expect(loginLink.getAttribute("href")).toBe("/login")
   })
 
   it("renders title and description", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
-    expect(screen.getByText(/Register/)).toBeDefined()
-    expect(screen.getByText(/Create a new account/)).toBeDefined()
+    expect(screen.getByRole("heading", { name: "Create an account", level: 1 })).toBeDefined()
+    expect(screen.getByText("Get started with base-fullstack")).toBeDefined()
   })
 
   it("shows correct input types", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
     const nameInput = screen.getByLabelText(/Name/i) as HTMLInputElement
     const emailInput = screen.getByLabelText(/Email/i) as HTMLInputElement
@@ -108,7 +46,7 @@ describe("RegisterPage component", () => {
   })
 
   it("has correct input placeholders", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
     expect(screen.getByPlaceholderText("John Doe")).toBeDefined()
     expect(screen.getByPlaceholderText("user@example.com")).toBeDefined()
@@ -116,21 +54,21 @@ describe("RegisterPage component", () => {
   })
 
   it("form renders in a card layout", () => {
-    const { container } = render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    const { container } = renderPage(<RegisterPage />)
 
     const card = container.querySelector('[data-slot="card"]')
-    expect(card).toBeDefined()
+    expect(card).not.toBeNull()
   })
 
   it("button is initially not disabled", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
-    const button = screen.getByRole("button", { name: /Register/i }) as HTMLButtonElement
+    const button = screen.getByRole("button", { name: /^Sign up$/i }) as HTMLButtonElement
     expect(button.disabled).toBe(false)
   })
 
   it("renders in a centered layout", () => {
-    const { container } = render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    const { container } = renderPage(<RegisterPage />)
 
     const mainDiv = container.firstChild as HTMLElement
     expect(mainDiv.className).toContain("flex")
@@ -139,19 +77,19 @@ describe("RegisterPage component", () => {
   })
 
   it("form contains all three input fields", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
-    const form = screen.getByRole("button", { name: /Register/i }).closest("form")
-    expect(form).toBeDefined()
-    expect(form?.querySelector('input[type="text"]')).toBeDefined()
-    expect(form?.querySelector('input[type="email"]')).toBeDefined()
-    expect(form?.querySelector('input[type="password"]')).toBeDefined()
+    const form = screen.getByRole("button", { name: /^Sign up$/i }).closest("form")
+    expect(form).not.toBeNull()
+    expect(form?.querySelector('input[name="name"]')).toBeTruthy()
+    expect(form?.querySelector('input[type="email"]')).toBeTruthy()
+    expect(form?.querySelector('input[type="password"]')).toBeTruthy()
   })
 
   it("has 'Already have an account' text with login link", () => {
-    render(<RegisterPage />, { wrapper: createRegisterPageWrapper() })
+    renderPage(<RegisterPage />)
 
     expect(screen.getByText(/Already have an account/i)).toBeDefined()
-    expect(screen.getByRole("link", { name: /Login/i })).toBeDefined()
+    expect(screen.getByRole("link", { name: /^Sign in$/i })).toBeDefined()
   })
 })

@@ -1,5 +1,5 @@
-import { describe, it, expect } from "bun:test"
-import { render } from "@testing-library/react"
+import { describe, expect, it } from "bun:test"
+import { fireEvent, render } from "@testing-library/react"
 import { Input } from "@/components/ui/input"
 
 describe("Input component", () => {
@@ -149,7 +149,8 @@ describe("Input component", () => {
     const { container } = render(<Input onChange={handler} />)
     const input = container.querySelector("input") as HTMLInputElement
 
-    expect(input.getAttribute("onChange")).toBeDefined()
+    fireEvent.change(input, { target: { value: "edited" } })
+    expect(onChange).toBe(true)
   })
 
   it("renders with h-9 height class", () => {
@@ -175,6 +176,6 @@ describe("Input component", () => {
   it("supports autofocus prop", () => {
     const { container } = render(<Input autoFocus />)
     const input = container.querySelector("input") as HTMLInputElement
-    expect(input.getAttribute("autofocus")).toBe("")
+    expect(document.activeElement).toBe(input)
   })
 })

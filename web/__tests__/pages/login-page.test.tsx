@@ -1,141 +1,74 @@
-import { describe, it, expect, beforeEach, mock } from "bun:test"
-import { render, screen, waitFor } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
+import { describe, expect, it } from "bun:test"
+import { screen } from "@testing-library/react"
 import LoginPage from "@/app/login/page"
-import { NextIntlClientProvider } from "next-intl"
-
-// Mock next/navigation
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    push: mock(() => {}),
-    back: mock(() => {}),
-    forward: mock(() => {}),
-  }),
-  useSearchParams: () => ({
-    get: (key: string) => {
-      if (key === "callbackUrl") return null
-      return null
-    },
-  }),
-}))
-
-// Mock next/link
-mock.module("next/link", () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
-}))
-
-// Mock auth-client
-const mockSignIn = mock(async () => ({
-  error: null,
-}))
-
-mock.module("@/lib/auth-client", () => ({
-  signIn: {
-    email: mockSignIn,
-  },
-}))
-
-// Mock next-intl
-const mockTranslations = {
-  "auth.loginTitle": "Login",
-  "auth.loginDescription": "Sign in to your account",
-  "auth.email": "Email",
-  "auth.password": "Password",
-  "auth.login": "Login",
-  "auth.noAccount": "Don't have an account?",
-  "auth.register": "Register here",
-  "auth.emailInvalid": "Invalid email",
-  "auth.emailRequired": "Email is required",
-  "auth.passwordMin": "Password must be at least 8 characters",
-  "auth.passwordRequired": "Password is required",
-  "common.error": "An error occurred",
-  "common.loading": "Loading...",
-}
-
-mock.module("next-intl", () => ({
-  useTranslations: () => (key: string) => mockTranslations[key as keyof typeof mockTranslations] || key,
-}))
-
-const createLoginPageWrapper = () => {
-  return ({ children }: { children: React.ReactNode }) => (
-    <NextIntlClientProvider locale="en" messages={mockTranslations}>
-      {children}
-    </NextIntlClientProvider>
-  )
-}
+import { renderPage } from "@/test/render-page"
 
 describe("LoginPage component", () => {
-  beforeEach(() => {
-    mockSignIn.mockClear?.()
-  })
-
   it("renders login form with email and password fields", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
     expect(screen.getByLabelText(/Email/i)).toBeDefined()
     expect(screen.getByLabelText(/Password/i)).toBeDefined()
   })
 
   it("renders submit button", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
-    expect(screen.getByRole("button", { name: /Login/i })).toBeDefined()
+    expect(screen.getByRole("button", { name: /^Sign in$/i })).toBeDefined()
   })
 
   it("renders link to register page", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
-    const registerLink = screen.getByRole("link", { name: /Register here/i })
+    const registerLink = screen.getByRole("link", { name: /^Sign up$/i })
     expect(registerLink).toBeDefined()
     expect(registerLink.getAttribute("href")).toBe("/register")
   })
 
   it("renders title and description", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
-    expect(screen.getByText(/Login/)).toBeDefined()
+    expect(screen.getByRole("heading", { name: "Welcome back", level: 1 })).toBeDefined()
     expect(screen.getByText(/Sign in to your account/)).toBeDefined()
   })
 
   it("shows email input type", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
     const emailInput = screen.getByLabelText(/Email/i) as HTMLInputElement
     expect(emailInput.type).toBe("email")
   })
 
   it("shows password input type", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
     const passwordInput = screen.getByLabelText(/Password/i) as HTMLInputElement
     expect(passwordInput.type).toBe("password")
   })
 
   it("has correct input placeholders", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
     expect(screen.getByPlaceholderText("user@example.com")).toBeDefined()
     expect(screen.getByPlaceholderText("••••••••")).toBeDefined()
   })
 
   it("form renders in a card layout", () => {
-    const { container } = render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    const { container } = renderPage(<LoginPage />)
 
     const card = container.querySelector('[data-slot="card"]')
-    expect(card).toBeDefined()
+    expect(card).not.toBeNull()
   })
 
   it("button is initially not disabled", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
-    const button = screen.getByRole("button", { name: /Login/i }) as HTMLButtonElement
+    const button = screen.getByRole("button", { name: /^Sign in$/i }) as HTMLButtonElement
     expect(button.disabled).toBe(false)
   })
 
   it("renders in a centered layout", () => {
-    const { container } = render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    const { container } = renderPage(<LoginPage />)
 
     const mainDiv = container.firstChild as HTMLElement
     expect(mainDiv.className).toContain("flex")
@@ -144,11 +77,11 @@ describe("LoginPage component", () => {
   })
 
   it("form has correct structure with inputs", () => {
-    render(<LoginPage />, { wrapper: createLoginPageWrapper() })
+    renderPage(<LoginPage />)
 
-    const form = screen.getByRole("button", { name: /Login/i }).closest("form")
-    expect(form).toBeDefined()
-    expect(form?.querySelector('input[type="email"]')).toBeDefined()
-    expect(form?.querySelector('input[type="password"]')).toBeDefined()
+    const form = screen.getByRole("button", { name: /^Sign in$/i }).closest("form")
+    expect(form).not.toBeNull()
+    expect(form?.querySelector('input[type="email"]')).toBeTruthy()
+    expect(form?.querySelector('input[type="password"]')).toBeTruthy()
   })
 })

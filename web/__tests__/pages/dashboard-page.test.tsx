@@ -1,49 +1,14 @@
-import { describe, it, expect, beforeEach, mock } from "bun:test"
-import { render, screen, waitFor } from "@testing-library/react"
+import { describe, expect, it, mock } from "bun:test"
+import { screen } from "@testing-library/react"
 import DashboardPage from "@/app/dashboard/page"
-import { NextIntlClientProvider } from "next-intl"
+import { renderPage } from "@/test/render-page"
 
-// Mock next/navigation
-const mockPush = mock(() => {})
-
-mock.module("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-    back: mock(() => {}),
-    forward: mock(() => {}),
-  }),
-}))
-
-// Mock next-intl
-const mockTranslations = {
-  "dashboard.title": "Dashboard",
-  "dashboard.userInfo": "User Information",
-  "dashboard.welcome": "Welcome, {name}!",
-  "dashboard.memberSince": "Member since {date}",
-  "auth.logout": "Logout",
-  "common.loading": "Loading...",
-  "common.error": "An error occurred",
-}
-
-mock.module("next-intl", () => ({
-  useTranslations: () => (key: string, params?: Record<string, string>) => {
-    let text = mockTranslations[key as keyof typeof mockTranslations] || key
-    if (params) {
-      Object.entries(params).forEach(([k, v]) => {
-        text = text.replace(`{${k}}`, v)
-      })
-    }
-    return text
-  },
-}))
-
-// Mock better-auth
 const mockSignOut = mock(async () => {})
 
 const mockSession = {
   user: {
     id: "user-123",
-    name: "John Doe",
+    name: "John Doe" as string | null,
     email: "john@example.com",
     createdAt: "2024-01-15T10:30:00Z",
   },
@@ -63,45 +28,29 @@ mock.module("@/lib/auth-client", () => ({
   signOut: mockSignOut,
 }))
 
-const createDashboardPageWrapper = () => {
-  return ({ children }: { children: React.ReactNode }) => (
-    <NextIntlClientProvider locale="en" messages={mockTranslations}>
-      {children}
-    </NextIntlClientProvider>
-  )
-}
-
 describe("DashboardPage component", () => {
-  beforeEach(() => {
-    mockPush.mockClear?.()
-    mockSignOut.mockClear?.()
-    mockUseSession.mockClear?.()
-  })
-
   it("shows loading state when session is pending", () => {
     mockUseSession.mockReturnValue({
       data: null,
       isPending: true,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
     expect(screen.getByText(/Loading/)).toBeDefined()
   })
 
-  it("renders user information when session is loaded", async () => {
+  it("renders user information when session is loaded", () => {
     mockUseSession.mockReturnValue({
       data: mockSession,
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
-    await waitFor(() => {
-      expect(screen.getByText(/Dashboard/)).toBeDefined()
-      expect(screen.getByText(/John Doe/)).toBeDefined()
-      expect(screen.getByText(/john@example.com/)).toBeDefined()
-    })
+    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeDefined()
+    expect(screen.getByText("Welcome, John Doe")).toBeDefined()
+    expect(screen.getByText("john@example.com")).toBeDefined()
   })
 
   it("displays user email from session", () => {
@@ -110,7 +59,7 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
     expect(screen.getByText("john@example.com")).toBeDefined()
   })
@@ -121,7 +70,7 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
     expect(screen.getByText("John Doe")).toBeDefined()
   })
@@ -132,21 +81,21 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
     const joinedDate = new Date(mockSession.user.createdAt).toLocaleDateString()
-    expect(screen.getByText(new RegExp(joinedDate))).toBeDefined()
+    expect(screen.getByText(`Member since ${joinedDate}`)).toBeDefined()
   })
 
-  it("renders User Information card", () => {
+  it("renders Your Profile card", () => {
     mockUseSession.mockReturnValue({
       data: mockSession,
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
-    expect(screen.getByText("User Information")).toBeDefined()
+    expect(screen.getByText("Your Profile")).toBeDefined()
   })
 
   it("renders logout button when user is authenticated", () => {
@@ -155,9 +104,9 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
-    expect(screen.getByRole("button", { name: /Logout/i })).toBeDefined()
+    expect(screen.getByRole("button", { name: /^Sign out$/i })).toBeDefined()
   })
 
   it("shows error state when user data is not available", () => {
@@ -166,9 +115,9 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
-    expect(screen.getByText(/An error occurred/)).toBeDefined()
+    expect(screen.getByText(/Something went wrong/)).toBeDefined()
   })
 
   it("renders header with title", () => {
@@ -177,7 +126,7 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
     expect(screen.getByText("Dashboard")).toBeDefined()
   })
@@ -189,11 +138,11 @@ describe("DashboardPage component", () => {
     }
 
     mockUseSession.mockReturnValue({
-      data: sessionWithoutName as any,
+      data: sessionWithoutName,
       isPending: false,
     })
 
-    render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    renderPage(<DashboardPage />)
 
     expect(screen.getByText("Not provided")).toBeDefined()
   })
@@ -204,10 +153,10 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    const { container } = render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    const { container } = renderPage(<DashboardPage />)
 
     const card = container.querySelector('[data-slot="card"]')
-    expect(card).toBeDefined()
+    expect(card).not.toBeNull()
   })
 
   it("renders header with border", () => {
@@ -216,7 +165,7 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    const { container } = render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    const { container } = renderPage(<DashboardPage />)
 
     const header = container.querySelector("header")
     expect(header).toBeDefined()
@@ -229,7 +178,7 @@ describe("DashboardPage component", () => {
       isPending: false,
     })
 
-    const { container } = render(<DashboardPage />, { wrapper: createDashboardPageWrapper() })
+    const { container } = renderPage(<DashboardPage />)
 
     const mainDiv = container.querySelector("div")
     expect(mainDiv?.className).toContain("min-h-screen")
