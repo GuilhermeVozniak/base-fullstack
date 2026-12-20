@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 
 test.describe("Protected Routes", () => {
   test("redirects unauthenticated user from /dashboard to /login", async ({ page }) => {
@@ -70,10 +70,12 @@ test.describe("Protected Routes", () => {
     await expect(errorMessage).toHaveCount(0)
   })
 
-  test("302 redirect occurs when accessing protected route", async ({ page }) => {
-    const response = await page.goto("/dashboard")
-    expect(response?.status()).toBeGreaterThanOrEqual(300)
-    expect(response?.status()).toBeLessThan(400)
+  test("protected route returns a temporary redirect to login", async ({ request }) => {
+    const response = await request.get("/dashboard", { maxRedirects: 0 })
+    expect(response.status()).toBe(307)
+    const location = new URL(response.headers().location, response.url())
+    expect(location.pathname).toBe("/login")
+    expect(location.searchParams.get("callbackUrl")).toBe("/dashboard")
   })
 
   test("callback URL query param is preserved during redirect", async ({ page }) => {

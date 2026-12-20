@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 
 test.describe("Navigation", () => {
   test("home page loads successfully", async ({ page }) => {
@@ -13,15 +13,16 @@ test.describe("Navigation", () => {
     expect(title.length).toBeGreaterThan(0)
   })
 
-  test("404 page shows for non-existent routes", async ({ page }) => {
-    const response = await page.goto("/this-does-not-exist-at-all-12345")
+  // Unknown paths outside the public routes are redirected to login by middleware.
+  test("404 page shows for non-existent public routes", async ({ page }) => {
+    const response = await page.goto("/login/this-does-not-exist-at-all-12345")
     expect(response?.status()).toBe(404)
-    await expect(page.getByText(/404|not found/i)).toBeVisible()
+    await expect(page.getByRole("heading", { name: "404" })).toBeVisible()
   })
 
   test("404 page contains helpful text", async ({ page }) => {
-    await page.goto("/non-existent-route-xyz")
-    await expect(page.getByText(/404|not found|doesn't exist/i)).toBeVisible()
+    await page.goto("/register/non-existent-route-xyz")
+    await expect(page.getByText(/the page you're looking for doesn't exist/i)).toBeVisible()
   })
 
   test("no console errors on home page", async ({ page }) => {
