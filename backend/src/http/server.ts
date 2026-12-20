@@ -35,7 +35,7 @@ export const createServer = async () => {
         allowedHeaders: ["Content-Type", "Authorization"],
       })
     )
-    .use(csrf)
+    .use(csrf(env.CORS_ORIGIN))
     .use(sanitize)
     .use(betterAuthPlugin) // this is a macro that extends the context with user and session
     .use(routes)

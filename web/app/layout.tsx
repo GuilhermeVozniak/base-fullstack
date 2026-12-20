@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
+import { NextIntlClientProvider } from "next-intl"
 import { NuqsAdapter } from "nuqs/adapters/next/app"
 import { QueryProvider } from "@/components/providers/query-provider"
 import { ThemeProvider } from "@/components/providers/theme-provider"
@@ -36,7 +37,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <NuqsAdapter>
-            <QueryProvider>{children}</QueryProvider>
+            <NextIntlClientProvider>
+              <QueryProvider>{children}</QueryProvider>
+            </NextIntlClientProvider>
           </NuqsAdapter>
           <Toaster />
         </ThemeProvider>

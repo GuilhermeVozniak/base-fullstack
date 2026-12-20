@@ -2,13 +2,13 @@ import { Elysia } from "elysia"
 import { log } from "@/http/plugins/logger"
 
 export const errorHandler = new Elysia({ name: "error-handler" }).onError(
+  { as: "global" },
   ({ code, error, request, path }) => {
     const errorContext = {
       requestId: request.headers.get("x-request-id"),
       code,
       path,
-      method: request.method,
-      url: request.url,
+      request,
       message: "message" in error ? error.message : String(error),
       stack: process.env.NODE_ENV !== "production" && "stack" in error ? error.stack : undefined,
       timestamp: new Date().toISOString(),

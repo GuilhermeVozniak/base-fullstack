@@ -5,6 +5,12 @@ import { healthRoutes } from "@/http/routes/health"
 
 const createTestApp = () => new Elysia().use(healthRoutes)
 
+// Check the JSON wire format before Eden converts ISO strings to Date objects.
+const getHealthJson = async () => {
+  const response = await createTestApp().handle(new Request("http://localhost/health"))
+  return response.json()
+}
+
 describe("health routes", () => {
   it("GET /health returns 200 status", async () => {
     const app = createTestApp()
@@ -25,22 +31,13 @@ describe("health routes", () => {
   })
 
   it("GET /health returns valid ISO timestamp", async () => {
-    const app = createTestApp()
-    const api = treaty(app)
-
-    const { data } = await api.health.get()
-
-    expect(typeof data?.timestamp).toBe("string")
-    expect(() => new Date(data!.timestamp)).not.toThrow()
+    const { timestamp } = await getHealthJson()
+    expect(typeof timestamp).toBe("string")
+    expect(new Date(timestamp).toISOString()).toBe(timestamp)
   })
 
   it("GET /health response matches expected schema", async () => {
-    const app = createTestApp()
-    const api = treaty(app)
-
-    const { data } = await api.health.get()
-
-    expect(data).toEqual({
+    expect(await getHealthJson()).toEqual({
       status: "ok",
       timestamp: expect.any(String),
     })

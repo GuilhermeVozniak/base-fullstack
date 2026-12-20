@@ -7,15 +7,22 @@ function stripHtml(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map(stripHtml)
   }
-  if (value && typeof value === "object") {
+  if (
+    value &&
+    typeof value === "object" &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
+  ) {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, stripHtml(v)]))
   }
   return value
 }
 
-export const sanitize = new Elysia({ name: "sanitize" }).onBeforeHandle(({ body }) => {
-  if (body && typeof body === "object") {
-    const sanitized = stripHtml(body)
-    Object.assign(body, sanitized)
+// Transform parsed fields before the route validates the resulting values.
+export const sanitize = new Elysia({ name: "sanitize" }).onTransform(
+  { as: "global" },
+  (context) => {
+    if (context.body && typeof context.body === "object") {
+      context.body = stripHtml(context.body)
+    }
   }
-})
+)

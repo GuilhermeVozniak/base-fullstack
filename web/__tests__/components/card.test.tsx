@@ -1,13 +1,13 @@
-import { describe, it, expect } from "bun:test"
+import { describe, expect, it } from "bun:test"
 import { render } from "@testing-library/react"
 import {
   Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
-  CardAction,
-  CardFooter,
 } from "@/components/ui/card"
 
 describe("Card components", () => {

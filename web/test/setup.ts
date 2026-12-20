@@ -1,3 +1,4 @@
+import { afterEach } from "bun:test"
 import { GlobalWindow } from "happy-dom"
 
 const window = new GlobalWindow()
@@ -29,3 +30,7 @@ Object.defineProperty(globalThis, "navigator", {
   writable: true,
   configurable: true,
 })
+
+// Testing Library binds screen to the document at import time.
+const { cleanup } = await import("@testing-library/react")
+afterEach(cleanup)
